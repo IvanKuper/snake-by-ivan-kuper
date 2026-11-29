@@ -1,3 +1,10 @@
+// Font CSS starts as media=print so it does not hold up the first paint; switch it on once loaded.
+document.querySelectorAll("link[data-async]").forEach((l) => {
+  const on = () => (l.media = "all");
+  if (l.sheet) on();
+  else l.addEventListener("load", on);
+});
+
 const SIZE = 10;
 const grid = document.getElementById("grid");
 const overlay = document.getElementById("overlay");
@@ -36,10 +43,28 @@ const buildGrid = () => {
   cells = [...grid.children];
 };
 
+// Which sides of a segment touch its neighbours (those corners stay square, so the body reads as one piece)
+const SIDE = { [-SIZE]: "c-u", [SIZE]: "c-d", [-1]: "c-l", [1]: "c-r" };
+const LOOK = { [-SIZE]: "look-u", [SIZE]: "look-d", [-1]: "look-l", [1]: "look-r" };
+const SNAKE_CLASSES = ["snake", "head", ...Object.values(SIDE), ...Object.values(LOOK)];
+
 const paintSnake = () => {
-  cells.forEach((c) => c.classList.remove("snake", "head"));
-  snake.forEach((i) => cells[i].classList.add("snake"));
-  cells[snake[0]].classList.add("head");
+  cells.forEach((c) => c.classList.remove(...SNAKE_CLASSES));
+  snake.forEach((i, n) => {
+    const c = cells[i];
+    c.classList.add("snake");
+    c.style.setProperty("--t", n / Math.max(1, snake.length - 1)); // 0 at the head, 1 at the tail
+    if (n > 0) c.classList.add(SIDE[snake[n - 1] - i]);
+    if (n < snake.length - 1) c.classList.add(SIDE[snake[n + 1] - i]);
+  });
+  cells[snake[0]].classList.add("head", LOOK[direction]);
+};
+
+// Restarts a one-shot CSS animation on an element
+const flash = (el, cls) => {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
 };
 
 const placeApple = () => {
@@ -101,6 +126,10 @@ const tick = () => {
     cells[appleIndex].classList.remove("apple");
     score++;
     scoreEl.textContent = score;
+    flash(scoreEl, "bump");
+    const ate = cells[next];
+    flash(ate, "eaten");
+    setTimeout(() => ate.classList.remove("eaten"), 450); // free the ::after for a later apple leaf
     if (!placeApple()) {
       paintSnake();
       return endGame("You win!");
@@ -116,7 +145,7 @@ const endGame = (text) => {
   clearInterval(timer);
   timer = null;
   over = true;
-  grid.classList.add("dead");
+  flash(grid, "dead");
   if (score > best) {
     best = score;
     bestEl.textContent = best;
