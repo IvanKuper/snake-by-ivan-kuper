@@ -13,4 +13,4 @@ The classic Snake game in the browser. Eat the apple, grow, and do not hit the w
 HTML, CSS and plain JavaScript.
 
 ## Run locally
-Open `index.html` in a browser.
+Open `index.html` in a browser. Tests: `node --test` (no packages needed).
