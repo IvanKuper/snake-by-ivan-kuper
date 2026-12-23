@@ -93,7 +93,7 @@ const newGame = () => {
   over = false;
   buildGrid();
   grid.classList.remove("dead");
-  snake = [3, 2, 1];
+  snake = [43, 42, 41]; // mid-board: from the top row a first press Up would end the game at once
   direction = nextDirection = 1;
   score = 0;
   scoreEl.textContent = 0;
@@ -126,6 +126,7 @@ const tick = () => {
     cells[appleIndex].classList.remove("apple");
     score++;
     scoreEl.textContent = score;
+    saveBest();
     flash(scoreEl, "bump");
     const ate = cells[next];
     flash(ate, "eaten");
@@ -141,20 +142,23 @@ const tick = () => {
   paintSnake();
 };
 
+// On every apple, so New Game or a reload in the middle keeps it too
+const saveBest = () => {
+  if (score <= best) return;
+  best = score;
+  bestEl.textContent = best;
+  try {
+    localStorage.setItem("snake_best", best);
+  } catch (e) {
+    /* storage blocked */
+  }
+};
+
 const endGame = (text) => {
   clearInterval(timer);
   timer = null;
   over = true;
   flash(grid, "dead");
-  if (score > best) {
-    best = score;
-    bestEl.textContent = best;
-    try {
-      localStorage.setItem("snake_best", best);
-    } catch (e) {
-      /* storage blocked */
-    }
-  }
   showOverlay(`${text}. Score: ${score}`, "Play again");
 };
 
@@ -169,7 +173,9 @@ const steer = (key) => {
 const arrows = { ArrowUp: "W", ArrowDown: "S", ArrowLeft: "A", ArrowRight: "D" };
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (steer(arrows[e.key] || e.key.toUpperCase()) && arrows[e.key]) e.preventDefault();
+  if (arrows[e.key] && !over) e.preventDefault(); // the page must not scroll under the game
+  // on a Hebrew or Russian layout, W A S D go by the physical key
+  steer(arrows[e.key] || (/[a-z]/i.test(e.key) ? e.key : e.code.slice(3)).toUpperCase());
 });
 ["w", "a", "s", "d"].forEach((id) =>
   document.getElementById(id).addEventListener("click", () => steer(id.toUpperCase()))
